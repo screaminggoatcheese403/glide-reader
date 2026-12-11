@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Glide Reader">
-  <title>Glide Reader — One word. All focus. (v1.8.1)</title>
+  <title>Glide Reader — One word. All focus. (v1.8.2)</title>
   <meta name="description" content="One word. All focus. A free reader with four reading modes, page turning, scrolling text, and three visual themes.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -245,6 +245,29 @@
     body.focus-mode.paged-mode.focus-settings-open .page-viewport {height:100%;}
     @media(max-width:430px){.page-viewport{padding:17px 15px;height:52svh}.page-arrow{min-width:80px;padding:9px 7px}}
 
+
+    /* v1.8.2: Immersive pages use an always-recoverable navigation layout.
+       The page toolbar is outside the page-tap target, preventing accidental turns. */
+    .library-btn {white-space:nowrap;min-height:38px;}
+    #exitImmersive[hidden] {display:none !important;}
+    body.immersive-page .reader {overflow:hidden !important;display:flex;flex-direction:column;
+      padding-top:calc(10px + env(safe-area-inset-top));
+      padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+    body.immersive-page :is(.reader-head,.mode-bar,.track,.meta,.controls,.awake-row,.speed,.pace-readout,.reading-settings) {display:none !important;}
+    body.immersive-page .stage {flex:1 1 0%;min-height:0 !important;margin:0;padding:0;
+      display:flex;flex-direction:column;overflow:hidden;}
+    body.immersive-page .page-viewport {flex:1 1 0%;min-height:0 !important;height:100%;
+      border-radius:2px;overflow:hidden;touch-action:pan-y;}
+    body.immersive-page .stage-help {display:none !important;}
+    body.immersive-page .page-toolbar {display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+      align-items:center;gap:10px;flex:none;margin:0;padding:10px 0 0;min-height:55px;}
+    body.immersive-page .page-toolbar .page-number {display:none !important;}
+    body.immersive-page .page-toolbar :is(.page-arrow,.immersive-exit) {min-width:0;width:100%;
+      display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;font-weight:700;}
+    body.immersive-page.immersive-controls-hidden .page-toolbar {opacity:0;pointer-events:none;visibility:hidden;}
+    /* Invisible toolbar occupies its fixed slot, avoiding repagination when shown again. */
+    @media(max-width:390px){.reader-actions{gap:4px}.library-btn{padding:8px}.reader-head .docname{max-width:40vw;}}
+
     /* Selectable visual identities. Original retains its existing appearance. */
     body[data-theme="eink"] {color-scheme:light;--bg:#eae9e3;--panel:#f6f5f0;--panel2:#e8e7e1;
       --text:#222321;--muted:#595a57;--line:#bcbdb7;--hot:#50504e;--blue:#555653;
@@ -381,6 +404,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div style="min-width:0"><div class="eyebrow">Now reading</div><div class="docname" id="docName">Welcome to Glide</div></div>
       <div class="reader-actions">
         <span class="chip" id="wordCount">0 words</span>
+        <button type="button" class="smallbtn library-btn" id="libraryBtn" aria-label="Return to book library">▤ Library</button>
         <button type="button" class="smallbtn focus-btn" id="focusBtn" aria-pressed="false" aria-label="Expand Now Reading to focus mode">⛶ Focus</button>
       </div>
     </div>
@@ -423,6 +447,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="page-toolbar" id="pageToolbar" hidden>
       <button type="button" class="smallbtn page-arrow" id="prevPage" aria-label="Previous page">← Previous</button>
       <span class="page-number" id="pageNumber" aria-live="polite">Page 1 of 1</span>
+      <button type="button" class="smallbtn immersive-exit" id="exitImmersive" aria-label="Exit immersive page reading" hidden>✕ Exit</button>
       <button type="button" class="smallbtn page-arrow" id="nextPage" aria-label="Next page">Next →</button>
     </div>
     <div class="track"><div class="fill" id="progressFill"></div></div>
@@ -507,7 +532,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <p>Play/Pause: Space on your computer. Back/forward: ← / →. Tap the reader on your phone.</p>
     </section>
   </div>
-  <div class="footer">Glide Reader v1.8.1 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
+  <div class="footer">Glide Reader v1.8.2 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
 </div>
 <script>
 (() => {
@@ -1180,7 +1205,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     render();
   }
   async function saveProgress(){if(doc&&doc.id!=='welcome'){doc.progress=index;doc.updated=Date.now();await txPut(doc);}}
-  function loadDoc(item){if(doc&&doc.id!=='welcome')void saveProgress();clearEinkRefresh();cancelModes();resetSmoothPause();doc={...item};words=tokenize(doc.text);structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));rateWeightAverages=null;paceStartAt=0;paceLastReading='';    lineLayoutKey='';pageLayoutKey='';pages=[];pageActive=-1;drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;lineLayout=null;currentLineIndex=-1;index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));render();saveProgress();status(`Opened “${doc.title}”.`);if(!document.body.classList.contains('focus-mode'))document.querySelector('.reader').scrollIntoView({behavior:'smooth',block:'start'});}
+  function loadDoc(item){if(document.body.classList.contains('focus-mode'))setFocusMode(false);if(item.id!=='welcome')saveFocusPreference('glide_last_open_book_id',item.id);if(doc&&doc.id!=='welcome')void saveProgress();clearEinkRefresh();cancelModes();resetSmoothPause();doc={...item};words=tokenize(doc.text);structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));rateWeightAverages=null;paceStartAt=0;paceLastReading='';    lineLayoutKey='';pageLayoutKey='';pages=[];pageActive=-1;drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;lineLayout=null;currentLineIndex=-1;index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));render();saveProgress();status(`Opened “${doc.title}”.`);if(!document.body.classList.contains('focus-mode'))document.querySelector('.reader').scrollIntoView({behavior:'smooth',block:'start'});}
   // Reading-speed calibration. WPM is an AVERAGE number of words advanced
   // per wall-clock minute. Text layout or punctuation can affect local pace,
   // but may not add extra time to the overall selected WPM.
@@ -1695,16 +1720,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   }
   function setFocusMode(enabled){
-    document.body.classList.toggle('focus-mode',enabled);
+    const immersive=Boolean(enabled&&readingMode==='page');
+    document.body.classList.toggle('focus-mode',Boolean(enabled));
+    document.body.classList.toggle('immersive-page',immersive);
+    document.body.classList.remove('immersive-controls-hidden');
+    $('exitImmersive').hidden=!immersive;
     const btn=$('focusBtn');
     btn.textContent=enabled?'✕ Exit':'⛶ Focus';
     btn.setAttribute('aria-pressed',enabled?'true':'false');
     btn.setAttribute('aria-label',enabled?'Exit focus mode':'Expand Now Reading to focus mode');
     if(!enabled)document.querySelector('.reader').scrollIntoView({block:'start'});
-    if(readingMode==='page'){if(enabled)void requestWakeLock();}
-    if(readingMode==='page')render();
+    if(readingMode==='page'&&enabled)void requestWakeLock();
+    if(readingMode==='page'){
+      pageLayoutKey='';pageActive=-1;
+      // Let CSS settle so page dimensions are measured for the immersive viewport.
+      requestAnimationFrame(()=>{if(readingMode==='page')render();});
+    }
+  }
+  function openLibrary(){
+    setFocusMode(false);
+    $('readingSettings').open=false;
+    document.body.classList.remove('focus-settings-open');
+    const list=document.querySelector('.lower');
+    if(list)list.scrollIntoView({behavior:'smooth',block:'start'});
+    $('libraryList').focus?.({preventScroll:true});
   }
   $('focusBtn').onclick=()=>setFocusMode(!document.body.classList.contains('focus-mode'));
+  $('exitImmersive').onclick=()=>setFocusMode(false);
+  $('libraryBtn').onclick=openLibrary;
   $('readingSettings').addEventListener('toggle',()=>{
     document.body.classList.toggle('focus-settings-open',$('readingSettings').open);
   });
@@ -1745,6 +1788,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('readingMode').onchange=e=>{
     const mode=e.target.value;
     if(!allowedModes.has(mode))return;
+    if(document.body.classList.contains('focus-mode'))setFocusMode(false);
     cancelModes();resetSmoothPause();clearEinkRefresh();readingMode=mode;
     saveFocusPreference('glide_reading_mode',readingMode);
     applyReadingPreferences();applyFocusSettings();render();saveProgress();
@@ -1807,9 +1851,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('playBtn').onclick=togglePlayback;
   $('stage').onclick=e=>{
     if(readingMode==='page'){
-      if(pageNavigation==='swipe'||Date.now()-pageLastSwipe<650)return;
+      if(Date.now()-pageLastSwipe<650)return;
       const bounds=$('pageViewport').getBoundingClientRect();
+      if(e.clientY<bounds.top||e.clientY>bounds.bottom)return;
       const ratio=(e.clientX-bounds.left)/Math.max(1,bounds.width);
+      if(document.body.classList.contains('immersive-page')&&ratio>=.35&&ratio<=.65){
+        document.body.classList.toggle('immersive-controls-hidden');return;
+      }
+      if(pageNavigation==='swipe')return;
       turnPage(ratio<.5?-1:1);return;
     }
     togglePlayback();
@@ -1834,7 +1883,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && document.body.classList.contains('focus-mode')){e.preventDefault();setFocusMode(false);return;}const tag=e.target?.tagName;if(['INPUT','TEXTAREA','BUTTON','SELECT'].includes(tag)||e.target?.isContentEditable)return;if(e.code==='Space'){e.preventDefault();togglePlayback();}else if(e.code==='ArrowLeft'){e.preventDefault();if(readingMode==='page')turnPage(-1);else seek(-10);}else if(e.code==='ArrowRight'){e.preventDefault();if(readingMode==='page')turnPage(1);else seek(10);}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||narrating){cancelModes();saveProgress();}else void releaseWakeLock();}else if(readingMode==='page')void requestWakeLock();});
   window.addEventListener('pagehide',()=>{if(doc&&doc.id!=='welcome'){doc.progress=index;txPut(doc);}});
-  (async()=>{db=await openDB();await refreshBooks();loadDoc({id:'welcome',title:'Welcome to Glide',text:WELCOME,progress:0});status('Ready. Try Play, or import your own reading material.');})();
+  (async()=>{
+    db=await openDB();await refreshBooks();
+    const lastId=readPreference('glide_last_open_book_id','');
+    const lastBook=books.find(item=>item.id===lastId);
+    loadDoc(lastBook||{id:'welcome',title:'Welcome to Glide',text:WELCOME,progress:0});
+    status(lastBook?`Resumed “${lastBook.title}”.`:'Ready. Try Play, or import your own reading material.');
+  })();
   if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./service-worker.js').catch(()=>{});}
 })();
 </script>
