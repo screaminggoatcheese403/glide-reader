@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Glide Reader">
-  <title>Glide Reader — One word. All focus. (v1.7.3)</title>
-  <meta name="description" content="One word. All focus. A free reader with three reading modes, scrolling text and adjustable focus.">
+  <title>Glide Reader — One word. All focus. (v1.8.1)</title>
+  <meta name="description" content="One word. All focus. A free reader with four reading modes, page turning, scrolling text, and three visual themes.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <style>
@@ -59,6 +59,7 @@
     .speed { display:flex;align-items:center;gap:12px;margin-top:20px;padding:15px 0 0;border-top:1px solid var(--line); }
     .speed label { font-size:13px;color:var(--muted);white-space:nowrap; }
     input[type=range] { width:100%; accent-color:var(--hot); min-width:0; }
+    .pace-readout {color:#a9bfd5;font-size:11px;margin:7px 0 0;text-align:center;font-variant-numeric:tabular-nums;min-height:15px;}
     .speedvalue { min-width:88px;text-align:right;font-size:13px;font-weight:750; font-variant-numeric:tabular-nums; }
     .reading-settings { margin-top:13px;border-top:1px solid var(--line);padding-top:12px; flex-shrink:0; }
     .reading-settings summary { color:#cad9ed;cursor:pointer;font-size:13px;font-weight:750;list-style-position:inside;min-height:30px; }
@@ -211,6 +212,143 @@
     body.focus-mode .reader {overflow-y:auto;}
     @media(max-width:430px){.mode-bar{gap:7px 10px}.mode-control{gap:4px}.mode-control select{padding:7px 5px;max-width:142px}.mode-control label{font-size:11px;}.stage.is-scrolling .stage-help{bottom:9px;}}
 
+
+    /* v1.8: paged reading with full-document layout and independent page turns. */
+    .page-viewport[hidden],.page-toolbar[hidden] {display:none !important;}
+    .stage.is-paged {min-height:0;cursor:default;padding:12px 0 8px;}
+    .stage.is-paged:before,.stage.is-paged:after {display:none;}
+    .page-viewport {position:relative; flex:none;width:100%;height:clamp(300px,53svh,610px);
+      padding:22px 21px;background:var(--paper-bg,#f3f1eb);color:var(--paper-text,#212329);
+      border:1px solid var(--paper-border,#d1ccc2);border-radius:10px;overflow:hidden;
+      user-select:none;-webkit-user-select:none;touch-action:pan-y;
+      box-shadow:0 10px 30px rgba(0,0,0,.1);}
+    .page-paper {font-family:var(--reader-font,Georgia,serif);font-size:var(--reader-font-size,24px);
+      font-weight:400;line-height:var(--reading-line-height,36px);color:var(--paper-text,#212329);}
+    .page-line {display:block;height:var(--reading-line-height,36px);line-height:var(--reading-line-height,36px);
+      white-space:nowrap;overflow:hidden;word-wrap:normal;}
+    .page-line.paragraph-start {text-indent:1.25em;}
+    .page-line.paragraph-spacer,.page-line.chapter-spacer {color:transparent;}
+    .page-line.chapter-divider {display:flex;align-items:center;justify-content:center;}
+    .page-line.chapter-divider:before {content:'';width:min(35%,110px);border-top:1px solid var(--paper-muted,#989792);}
+    .stage.is-paged .stage-help {bottom:11px;background:var(--paper-bg,#f3f1eb);color:var(--paper-muted,#74726d);
+      font-size:11px;padding:3px 10px;border-radius:20px;pointer-events:none;}
+    .page-toolbar {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0 14px;}
+    .page-number {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+    .page-arrow {min-width:94px;}
+    body.paged-mode .controls,body.paged-mode .speed,body.paged-mode .pace-readout {display:none;}
+    body.focus-mode.paged-mode .stage {flex:1 1 auto;min-height:0;}
+    body.focus-mode.paged-mode .page-viewport {flex:1 1 auto;min-height:150px;height:100%;}
+    body.focus-mode.paged-mode .stage-help {bottom:14px;}
+    body.focus-mode.paged-mode .reader {overflow:hidden;}
+    body.focus-mode.paged-mode.focus-settings-open .reader {overflow-y:auto;}
+    body.focus-mode.paged-mode.focus-settings-open .stage {flex:0 0 auto;height:38vh;}
+    body.focus-mode.paged-mode.focus-settings-open .page-viewport {height:100%;}
+    @media(max-width:430px){.page-viewport{padding:17px 15px;height:52svh}.page-arrow{min-width:80px;padding:9px 7px}}
+
+    /* Selectable visual identities. Original retains its existing appearance. */
+    body[data-theme="eink"] {color-scheme:light;--bg:#eae9e3;--panel:#f6f5f0;--panel2:#e8e7e1;
+      --text:#222321;--muted:#595a57;--line:#bcbdb7;--hot:#50504e;--blue:#555653;
+      --paper-bg:#fdfdf9;--paper-text:#1a1a1a;--paper-border:#b0b0aa;--paper-muted:#666761;
+      background:#eae9e3;color:var(--text);}
+    body[data-theme="gameboy"] {color-scheme:light;--bg:#0f380f;--panel:#306230;--panel2:#416d25;
+      --text:#e4f4a9;--muted:#d3e699;--line:#86a735;--hot:#9bbc0f;--blue:#c6dd79;
+      --paper-bg:#9bbc0f;--paper-text:#0f380f;--paper-border:#0f380f;--paper-muted:#306230;
+      background:#0f380f;color:var(--text);font-family:'Courier New',monospace;}
+    body[data-theme="eink"] .card,body[data-theme="gameboy"] .card {background:var(--panel);box-shadow:none;border-color:var(--line);}
+    body[data-theme="eink"] .card {border-radius:11px;}
+    body[data-theme="gameboy"] .card {border-radius:4px;border-width:2px;}
+    body[data-theme="eink"] .reader,body[data-theme="gameboy"] .reader {background:var(--panel);}
+    body[data-theme="eink"] :is(.mark,.local,.smallbtn,.control,.field,.file,.book,.book-cover,.book-type-select,.trash,.settings-content,.mode-control select,.type-select,#customColor),
+    body[data-theme="gameboy"] :is(.mark,.local,.smallbtn,.control,.field,.file,.book,.book-cover,.book-type-select,.trash,.settings-content,.mode-control select,.type-select,#customColor)
+      {background:var(--panel2);color:var(--text);border-color:var(--line);}
+    body[data-theme="eink"] :is(.eyebrow,.sub,.settings-line label,.setting-label,.reading-settings summary,.mode-control label,.font-control label,.reader-head .docname,.book-main,.book-name,.book-sub,.book-cover-hint,.footer,.stage-help,.hint,p,.page-number),
+    body[data-theme="gameboy"] :is(.eyebrow,.sub,.settings-line label,.setting-label,.reading-settings summary,.mode-control label,.font-control label,.reader-head .docname,.book-main,.book-name,.book-sub,.book-cover-hint,.footer,.stage-help,.hint,p,.page-number)
+      {color:var(--text);}
+    body[data-theme="eink"] :is(.track,.fill,.btn,.control.primary),body[data-theme="gameboy"] :is(.track,.fill,.btn,.control.primary)
+      {background:var(--text);color:var(--panel);border-color:var(--text);}
+    body[data-theme="eink"] .track,body[data-theme="gameboy"] .track {background:var(--line);}
+    body[data-theme="eink"] .fill,body[data-theme="gameboy"] .fill {background:var(--hot);}
+    body[data-theme="eink"] .chip {background:#deded8;color:#30302f;}
+    body[data-theme="gameboy"] .chip {background:#8bac0f;color:#0f380f;}
+    body[data-theme="eink"] .book-cover img {filter:grayscale(1);}
+    body[data-theme="gameboy"] .book-cover img {filter:grayscale(1) sepia(.9) hue-rotate(38deg) saturate(2);image-rendering:pixelated;}
+    body[data-theme="eink"] .stage:not(.no-highlight) .pivot {color:#676764;}
+    body[data-theme="gameboy"] .stage:not(.no-highlight) .pivot {color:#0f380f;background:#9bbc0f;}
+    body[data-theme="eink"] .color-settings,body[data-theme="gameboy"] .color-settings {display:none;}
+    body[data-theme="eink"] .mark b {color:#666;}
+    body[data-theme="gameboy"] .mark b {color:#9bbc0f;}
+    body[data-theme="eink"] .wordline,body[data-theme="gameboy"] .wordline {color:var(--text);}
+    body[data-theme="eink"] .reading-token.current-word {background:#ccc;color:#111;}
+    body[data-theme="gameboy"] .reading-token.current-word {background:#9bbc0f;color:#0f380f;}
+    /* Simulated E-Ink panel: matte paper, finely dithered pixels, delayed partial/full refresh.
+       Applied only to E-Ink and only in Full Page reading; the iPhone remains an LCD/OLED. */
+    body[data-theme="eink"] .page-viewport {
+      background:#e7e7e1; --paper-bg:#e7e7e1; --paper-text:#161616;
+      border:2px solid #8d8f88; border-radius:2px;
+      box-shadow:inset 0 1px 14px #00000012,0 0 0 3px #d2d3cb;
+      isolation:isolate;
+    }
+    /* The whole interface has the restrained geometry of a monochrome device,
+       while the page itself carries the stronger paper/refresh treatment. */
+    body[data-theme="eink"] :is(.card,.smallbtn,.control,.mode-control select,.type-select,.btn,.book,.file,.chip,.mark,.local,.page-arrow,.book-cover) {
+      border-radius:2px;box-shadow:none;transition:none;
+    }
+    body[data-theme="eink"]::after {
+      content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;
+      opacity:.085;background-image:radial-gradient(circle,#36363655 .45px,transparent .85px);
+      background-size:4px 4px;mix-blend-mode:multiply;
+    }
+    body[data-theme="eink"] .page-paper {position:relative;z-index:1;filter:grayscale(1) contrast(1.14);}
+    body[data-theme="eink"] .page-line {color:#191a19;}
+    body[data-theme="eink"] .page-viewport::after {
+      content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+      opacity:.28;
+      background-image:radial-gradient(circle,#23232344 .35px,transparent .75px);
+      background-size:3px 3px;
+      mix-blend-mode:multiply;
+    }
+    body[data-theme="eink"] .eink-ghost {
+      position:absolute;z-index:2;pointer-events:none;
+      animation:einkGhostFade .38s ease-out forwards;
+      filter:grayscale(1) blur(.42px);
+      color:#262626;
+    }
+    body[data-theme="eink"] .page-viewport.eink-partial-refresh::before,
+    body[data-theme="eink"] .page-viewport.eink-full-refresh::before {
+      content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    }
+    body[data-theme="eink"] .page-viewport.eink-partial-refresh::before {
+      animation:einkPartialRefresh .31s steps(3,end) both;
+    }
+    body[data-theme="eink"] .page-viewport.eink-full-refresh::before {
+      animation:einkFullRefresh .52s steps(1,end) both;
+    }
+    @keyframes einkGhostFade {0%{opacity:.19}45%{opacity:.10}100%{opacity:0}}
+    @keyframes einkPartialRefresh {
+      0%{background:#62625f25}
+      50%{background:#55555434}
+      100%{background:transparent}
+    }
+    @keyframes einkFullRefresh {
+      0%{background:#50505044}
+      20%{background:#262626}
+      44%{background:#f3f3ef}
+      67%{background:#77777738}
+      100%{background:transparent}
+    }
+    @media (prefers-reduced-motion:reduce){
+      body[data-theme="eink"] .page-viewport.eink-partial-refresh::before,
+      body[data-theme="eink"] .page-viewport.eink-full-refresh::before,
+      body[data-theme="eink"] .eink-ghost {display:none !important;animation:none !important;}
+    }
+    body[data-theme="gameboy"] .page-viewport {border:4px solid #306230;border-radius:3px;box-shadow:inset 0 0 0 2px #8bac0f, 0 0 0 3px #0f380f;}
+    body[data-theme="gameboy"] :is(.brand,.eyebrow,.smallbtn,.chip,.local){font-family:'Courier New',monospace;letter-spacing:.2px;}
+    body[data-theme="gameboy"] :is(.smallbtn,.control,.btn,.mode-control select,.type-select,.file){border-radius:3px;}
+    body[data-theme="gameboy"] .btn {background:#9bbc0f;color:#0f380f;}
+    body[data-theme="eink"] .btn {background:#222;color:white;}
+    body[data-theme="eink"] #status[data-kind="error"] {color:#7a3333;}
+    body[data-theme="gameboy"] #status[data-kind="error"] {color:#fae18b;}
+
     @media (max-width:690px) { .lower {grid-template-columns:1fr;} .reader{padding:18px 16px 21px;} .stage{min-height:248px;} .stage:before{top:44px;} .stage:after{bottom:44px;} .stage-help{bottom:18px;} .local{font-size:10px;padding:7px;} .pad{padding:21px;} }
     @media (prefers-reduced-motion: reduce) { * {transition:none !important;} }
   </style>
@@ -252,6 +390,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <option value="word">One word</option>
           <option value="line">One line</option>
           <option value="multi">4–6 lines</option>
+          <option value="page">Full page</option>
         </select>
       </div>
       <div class="mode-control" id="scrollStyleControl" hidden><label for="scrollStyle">Scroll</label>
@@ -260,11 +399,31 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="mode-control" id="lineCountControl" hidden><label for="lineCount">Lines</label>
         <select id="lineCount"><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
       </div>
+      <div class="mode-control" id="pageNavControl" hidden><label for="pageNav">Page turn</label>
+        <select id="pageNav"><option value="both">Tap or swipe</option><option value="tap">Tap only</option><option value="swipe">Swipe only</option></select>
+      </div>
+      <div class="mode-control"><label for="visualTheme">Theme</label>
+        <select id="visualTheme"><option value="original">Original</option><option value="eink">E-Ink</option><option value="gameboy">Game Boy</option></select>
+      </div>
+      <div class="mode-control" id="einkRefreshControl" hidden>
+        <label for="einkRefresh">E-Ink refresh</label>
+        <select id="einkRefresh" aria-label="Simulated electronic ink refresh behaviour">
+          <option value="authentic">Realistic</option>
+          <option value="gentle">Gentle</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
     </div>
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Tap to start or pause reading">
       <div class="wordline" id="wordline" aria-live="off"><span class="left-word" id="wordLeft"></span><span class="pivot" id="wordPivot">R</span><span class="right-word" id="wordRight">eady</span></div>
       <div class="line-viewport" id="lineViewport" aria-live="off" hidden><div class="line-flow" id="lineFlow"></div></div>
-      <div class="stage-help">Tap to play or pause</div>
+      <div class="page-viewport" id="pageViewport" aria-live="off" hidden><div class="page-paper" id="pagePaper"></div></div>
+      <div class="stage-help" id="stageHelp">Tap to play or pause</div>
+    </div>
+    <div class="page-toolbar" id="pageToolbar" hidden>
+      <button type="button" class="smallbtn page-arrow" id="prevPage" aria-label="Previous page">← Previous</button>
+      <span class="page-number" id="pageNumber" aria-live="polite">Page 1 of 1</span>
+      <button type="button" class="smallbtn page-arrow" id="nextPage" aria-label="Next page">Next →</button>
     </div>
     <div class="track"><div class="fill" id="progressFill"></div></div>
     <div class="meta"><span id="position">0 of 0 words</span><span id="timeLeft">0 min remaining</span></div>
@@ -277,9 +436,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </div>
     <div class="awake-row">
       <label for="keepAwake"><input type="checkbox" id="keepAwake" checked>Keep screen on while reading</label>
-      <span id="awakeState" role="status" aria-live="polite">On during Play / Narrate, when supported</span>
+      <span id="awakeState" role="status" aria-live="polite">On during reading when supported</span>
     </div>
     <div class="speed"><label for="wpm">Reading speed</label><input type="range" id="wpm" min="100" max="1000" step="25" value="300"><span class="speedvalue" id="wpmValue">300 WPM</span></div>
+    <div class="pace-readout" id="paceReadout" aria-live="off">Measured pace appears after a few seconds of Play (not Narrate).</div>
     <details class="reading-settings" id="readingSettings">
       <summary>Text layout, font, size &amp; highlight</summary>
       <div class="settings-content">
@@ -298,7 +458,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           </select></div>
           <p class="settings-hint">Chapter breaks remain separated in both layouts. Applies to imported books with formatting information.</p>
         </div>
-        <div class="settings-line">
+        <div class="settings-line" id="highlightSetting">
           <label for="highlightEnabled" id="highlightEnabledLabel">Highlight focal letter</label>
           <input type="checkbox" id="highlightEnabled" checked>
         </div>
@@ -347,7 +507,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <p>Play/Pause: Space on your computer. Back/forward: ← / →. Tap the reader on your phone.</p>
     </section>
   </div>
-  <div class="footer">Glide Reader v1.7.3 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
+  <div class="footer">Glide Reader v1.8.1 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
 </div>
 <script>
 (() => {
@@ -400,7 +560,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }catch(e){}
   function saveFocusPreference(key,value){try{localStorage.setItem(key,String(value));}catch(e){}}
   // v1.6 preferences live in new keys; IndexedDB v1 and doc.progress stay unchanged.
-  const allowedModes=new Set(['word','line','multi']);
+  const allowedModes=new Set(['word','line','multi','page']);
   const fontFamilies={sans:'-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',serif:'Georgia, "Times New Roman", serif',mono:'Menlo, Consolas, "Liberation Mono", monospace'};
   const readPreference=(key,fallback)=>{try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}};
   let readingMode=readPreference('glide_reading_mode','word');
@@ -411,6 +571,55 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   let multiHighlightEnabled=readPreference('glide_highlight_enabled_multi','false')==='true';
   const activeHighlightEnabled=()=>readingMode==='word'?highlightEnabled:
     readingMode==='line'?lineHighlightEnabled:multiHighlightEnabled;
+  let pageNavigation=readPreference('glide_page_navigation','both');
+  if(!['both','tap','swipe'].includes(pageNavigation))pageNavigation='both';
+  let visualTheme=readPreference('glide_visual_theme','original');
+  if(!['original','eink','gameboy'].includes(visualTheme))visualTheme='original';
+  let einkRefresh=readPreference('glide_eink_refresh','authentic');
+  if(!['authentic','gentle','off'].includes(einkRefresh))einkRefresh='authentic';
+  let einkTurns=0,einkRefreshTimer=null,einkGhost=null;
+  function clearEinkRefresh(){
+    clearTimeout(einkRefreshTimer);einkRefreshTimer=null;
+    $('pageViewport').classList.remove('eink-partial-refresh','eink-full-refresh');
+    if(einkGhost){einkGhost.remove();einkGhost=null;}
+  }
+  function einkEffectsAllowed(){
+    return visualTheme==='eink'&&readingMode==='page'&&einkRefresh!=='off'&&
+      !(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function simulateEinkPageTurn(previousPaper){
+    clearEinkRefresh();
+    if(!einkEffectsAllowed())return;
+    const viewport=$('pageViewport');
+    if(previousPaper){
+      const ghost=previousPaper.cloneNode(true);
+      ghost.removeAttribute('id');ghost.removeAttribute('data-view-key');
+      ghost.setAttribute('aria-hidden','true');ghost.classList.add('eink-ghost');
+      const style=getComputedStyle(viewport);
+      ghost.style.top=style.paddingTop;ghost.style.left=style.paddingLeft;
+      ghost.style.right=style.paddingRight;
+      viewport.appendChild(ghost);einkGhost=ghost;
+    }
+    einkTurns++;
+    // Typical E-Ink: faster partial updates, with a periodic darker full refresh
+    // to clear persistent shadows. Never flash every word in RSVP mode.
+    const full=einkRefresh==='authentic' && einkTurns%6===0;
+    viewport.classList.add(full?'eink-full-refresh':'eink-partial-refresh');
+    einkRefreshTimer=setTimeout(clearEinkRefresh,full?570:430);
+  }
+  function setVisualTheme(value){
+    if(!['original','eink','gameboy'].includes(value))return;
+    if(visualTheme==='eink'&&value!=='eink')clearEinkRefresh();
+    visualTheme=value;
+    $('einkRefreshControl').hidden=value!=='eink';
+    $('einkRefresh').value=einkRefresh;
+    document.body.dataset.theme=value;
+    document.documentElement.dataset.theme=value;
+    document.querySelector('meta[name="theme-color"]').content=value==='eink'?'#ecebe6':value==='gameboy'?'#9bbc0f':'#0c1018';
+    $('visualTheme').value=value;
+    saveFocusPreference('glide_visual_theme',value);
+  }
+  setVisualTheme(visualTheme);
   let scrollStyle=readPreference('glide_scroll_style','smooth');
   if(!['smooth','step'].includes(scrollStyle))scrollStyle='smooth';
   let multiLines=Number(readPreference('glide_multi_lines','5'));
@@ -424,6 +633,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   let linesFontSize=clampFontSize(readPreference('glide_font_size_lines','24'));
   const activeFontSize=()=>readingMode==='word'?wordFontSize:linesFontSize;
   let lineLayout=null, lineLayoutKey='', drawnWindowKey='', currentLineIndex=-1;
+  let pages=[], pageLayoutKey='', pageActive=-1, pageTouchStart=null, pageLastSwipe=0;
   let structureBreaks=new Map();
   let renderedWords=new Map(), scrollFrame=0, stepScrollTimer=0;
   let lineHeight=36;
@@ -432,6 +642,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // Separating the two prevents the old start/stop CSS transition at every word.
   let smoothWordStarted=0, smoothWordDelay=0;
   let smoothPausedWord=-1, smoothPausedFraction=0;
+  // Verify actual progress against wall-clock time, not the requested timer.
+  // Reset the sample when playback starts or speed changes. Narration is
+  // controlled by iOS and cannot be WPM-calibrated here.
+  let paceStartAt=0, paceStartIndex=0, paceLastReading='';
+  function beginPaceSample(){paceStartAt=performance.now();paceStartIndex=index;paceLastReading='';}
+  function paceReadout(){
+    if(playing&&paceStartAt){
+      const seconds=(performance.now()-paceStartAt)/1000;
+      if(seconds>=4&&index>paceStartIndex){
+        const actual=Math.round((index-paceStartIndex)*60/seconds);
+        paceLastReading=`Measured: ~${actual} WPM over ${Math.round(seconds)}s`;
+        return paceLastReading;
+      }
+      return 'Measuring actual pace…';
+    }
+    return paceLastReading||'Measured pace appears after a few seconds of Play (not Narrate).';
+  }
   function resetSmoothPause(){smoothPausedWord=-1;smoothPausedFraction=0;}
   function smoothFraction(now=performance.now()){
     if(!smoothWordDelay)return 0;
@@ -449,16 +676,29 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $('readingMode').value=readingMode;
     $('scrollStyle').value=scrollStyle;
     $('lineCount').value=String(multiLines);
-    $('scrollStyleControl').hidden=readingMode==='word';
+    $('pageNav').value=pageNavigation;
+    $('visualTheme').value=visualTheme;
+    $('scrollStyleControl').hidden=readingMode==='word'||readingMode==='page';
+    $('pageNavControl').hidden=readingMode!=='page';
     $('lineCountControl').hidden=readingMode!=='multi';
     $('readingFont').value=readingFont;
     $('paragraphStyle').value=paragraphStyle;
     $('paragraphStyleControl').hidden=readingMode==='word';
     $('fontSize').value=String(activeFontSize());
     $('fontSizeValue').textContent=activeFontSize()+' px';
-    $('stage').classList.toggle('is-scrolling',readingMode!=='word');
+    $('stage').classList.toggle('is-scrolling',readingMode==='line'||readingMode==='multi');
+    $('stage').classList.toggle('is-paged',readingMode==='page');
+    document.body.classList.toggle('paged-mode',readingMode==='page');
     $('wordline').hidden=readingMode!=='word';
-    $('lineViewport').hidden=readingMode==='word';
+    $('lineViewport').hidden=readingMode==='word'||readingMode==='page';
+    $('pageViewport').hidden=readingMode!=='page';
+    $('pageToolbar').hidden=readingMode!=='page';
+    $('stageHelp').textContent=readingMode==='page' ? (pageNavigation==='swipe'?'Swipe left or right to turn pages':pageNavigation==='tap'?'Tap left or right to turn pages':'Tap sides or swipe to turn pages') : 'Tap to play or pause';
+    $('stage').setAttribute('role',readingMode==='page'?'group':'button');
+    $('stage').setAttribute('aria-label',readingMode==='page'?'Book page; turn pages with touch or arrow keys':'Tap to start or pause reading');
+    $('highlightSetting').hidden=readingMode==='page';
+    $('highlightModeHint').hidden=readingMode==='page';
+    $('colorSettings').hidden=readingMode==='page';
     $('highlightEnabledLabel').textContent=readingMode==='word'?'Highlight focal letter':'Highlight current word';
     $('highlightModeHint').textContent=readingMode==='word'?
       'Focal-letter highlighting keeps your existing setting.':
@@ -471,11 +711,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     document.documentElement.style.setProperty('--reading-line-count',count);
     document.documentElement.style.setProperty('--reading-line-height',lineHeight+'px');
     document.documentElement.style.setProperty('--reading-stage-min',Math.ceil(count*lineHeight+66)+'px');
-    lineLayoutKey='';drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;clearLineMotion();
+    lineLayoutKey='';pageLayoutKey='';drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;clearLineMotion();
   }
   function ensureLineLayout(){
     if(readingMode==='word'||!words.length)return;
-    const width=Math.max(100,Math.floor($('lineViewport').clientWidth)-8);
+    const pageBox=$('pageViewport');
+    const pageStyle=readingMode==='page'?getComputedStyle(pageBox):null;
+    const availableWidth=readingMode==='page' ? pageBox.clientWidth-(parseFloat(pageStyle.paddingLeft)||0)-(parseFloat(pageStyle.paddingRight)||0) : $('lineViewport').clientWidth;
+    const width=Math.max(100,Math.floor(availableWidth)-12);
     const key=[doc?.id||'welcome',words.length,width,readingFont,activeFontSize(),paragraphStyle].join('|');
     if(lineLayoutKey===key&&lineLayout)return;
     if(!measureContext)return;
@@ -513,6 +756,78 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     finish(words.length);
     lineLayout=lines;
     lineLayoutKey=key;drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;
+  }
+  // Full-page reader: paginate the *same* measured word lines used by the
+  // scrolling reader. There is no duplicate book text and no second progress
+  // counter. Font/size/viewport changes repaginate around the stored word index.
+  function ensurePageLayout(){
+    if(readingMode!=='page'||!words.length)return;
+    ensureLineLayout();
+    const viewport=$('pageViewport');
+    const styles=getComputedStyle(viewport);
+    const available=Math.max(90,viewport.clientHeight-(parseFloat(styles.paddingTop)||0)-(parseFloat(styles.paddingBottom)||0)-2);
+    const rows=Math.max(2,Math.floor(available/lineHeight));
+    const key=[lineLayoutKey,rows,viewport.clientHeight,paragraphStyle].join('|');
+    if(pageLayoutKey===key&&pages.length)return;
+    pages=[];
+    const entries=lineLayout||[];
+    let cursor=0;
+    while(cursor<entries.length){
+      let end=Math.min(entries.length,cursor+rows);
+      // Keep chapter ornaments with the beginning of the following text
+      // when there's room to do so, rather than orphaning a divider.
+      if(end<entries.length && end-cursor>4){
+        while(end>cursor+3 && ['chapter-spacer','chapter-divider'].includes(entries[end-1]?.kind))end--;
+      }
+      const firstContent=entries.slice(cursor,end).find(line=>!line.kind);
+      const firstWord=firstContent ? firstContent.start : entries[cursor]?.start||0;
+      pages.push({start:cursor,end,firstWord});
+      cursor=end;
+    }
+    if(!pages.length)pages=[{start:0,end:0,firstWord:0}];
+    pageLayoutKey=key;pageActive=-1;
+  }
+  function currentPage(){
+    ensurePageLayout();
+    const row=lineAtWord(index);
+    let lo=0,hi=pages.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(row>=pages[mid].end)lo=mid+1;else hi=mid;}
+    return lo;
+  }
+  function renderPageView(){
+    if(readingMode!=='page')return;
+    ensurePageLayout();
+    const page=currentPage();
+    const current=pages[page];
+    const key=[pageLayoutKey,page].join('|');
+    if(pageActive!==page || $('pagePaper').dataset.viewKey!==key){
+      const fragment=document.createDocumentFragment();
+      for(let row=current.start;row<current.end;row++){
+        const entry=lineLayout[row];if(!entry)continue;
+        const div=document.createElement('div');div.className='page-line';
+        if(entry.kind){div.classList.add(entry.kind);div.setAttribute('aria-hidden','true');}
+        else{
+          if(entry.indent)div.classList.add('paragraph-start');
+          div.textContent=words.slice(entry.start,entry.end).join(' ');
+        }
+        fragment.appendChild(div);
+      }
+      $('pagePaper').replaceChildren(fragment);
+      $('pagePaper').dataset.viewKey=key;pageActive=page;
+    }
+    $('pageNumber').textContent=`Page ${page+1} of ${pages.length}`;
+    $('prevPage').disabled=page===0;
+    $('nextPage').disabled=page>=pages.length-1;
+  }
+  function turnPage(direction){
+    if(readingMode!=='page'||!words.length)return;
+    const at=currentPage(),next=Math.max(0,Math.min(pages.length-1,at+direction));
+    if(next===at)return;
+    // Retain a faint image of the previous page for the simulated pigment refresh.
+    const oldPaper=einkEffectsAllowed() ? $('pagePaper').cloneNode(true) : null;
+    index=pages[next].firstWord;
+    render();simulateEinkPageTurn(oldPaper);
+    void saveProgress();void requestWakeLock();
   }
   function lineAtWord(wordIndex){
     if(!lineLayout?.length)return 0;
@@ -649,7 +964,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const lastWord=lineLayout[active]?.end-1;
     if(index===lastWord && nextActive>active){
       const distance=nextActive-active;
-      const duration=Math.min(520,Math.max(160,delay*.55));
+      const duration=Math.min(520,Math.max(35,delay*.55),delay*.85);
       stepScrollTimer=setTimeout(()=>{
         flow.style.transition=`transform ${Math.round(duration)}ms ease-in-out`;
         flow.style.transform=`translate3d(0,${-lineHeight*distance}px,0)`;
@@ -794,22 +1109,38 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     b.textContent=chars[p];
     c.textContent=chars.slice(p+1).join('');
   }
-  function render(){if(doc&&doc.id!=='welcome'){doc.progress=index;const cached=books.find(x=>x.id===doc.id);if(cached)cached.progress=index;}const current=words[index]||'Done';if(readingMode==='word')displayWord(current);else renderLineView();$('docName').textContent=doc?.title||'Welcome';$('wordCount').textContent=words.length.toLocaleString()+' words';const currentNum=Math.min(index+1,words.length);$('position').textContent=`${currentNum.toLocaleString()} of ${words.length.toLocaleString()} words`;$('progressFill').style.width=(100*currentNum/Math.max(1,words.length))+'%';const remain=Math.max(0,words.length-currentNum);const secs=Math.round(remain/wpm*60);$('timeLeft').textContent=secs>=60?`${Math.ceil(secs/60)} min remaining`:`${secs} sec remaining`;$('playBtn').textContent=playing?'❚❚ Pause':'▶ Play';$('voiceBtn').textContent=narrating?'■ Stop voice':'♫ Narrate';}
+  function render(){
+    if(doc&&doc.id!=='welcome'){doc.progress=index;const cached=books.find(x=>x.id===doc.id);if(cached)cached.progress=index;}
+    const current=words[index]||'Done';
+    if(readingMode==='word')displayWord(current);
+    else if(readingMode==='page')renderPageView();
+    else renderLineView();
+    $('docName').textContent=doc?.title||'Welcome';
+    $('wordCount').textContent=words.length.toLocaleString()+' words';
+    const currentNum=Math.min(index+1,words.length);
+    $('position').textContent=`${currentNum.toLocaleString()} of ${words.length.toLocaleString()} words`;
+    $('progressFill').style.width=(100*currentNum/Math.max(1,words.length))+'%';
+    const remain=Math.max(0,words.length-currentNum),secs=Math.round(remain/wpm*60);
+    $('timeLeft').textContent=readingMode==='page'?'Read at your own pace':secs>=60?`${Math.ceil(secs/60)} min remaining`:`${secs} sec remaining`;
+    $('playBtn').textContent=playing?'❚❚ Pause':'▶ Play';
+    $('voiceBtn').textContent=narrating?'■ Stop voice':'♫ Narrate';
+    $('paceReadout').textContent=paceReadout();
+  }
   function setAwakeMessage(msg){$('awakeState').textContent=msg;}
   async function releaseWakeLock(){
     const held=wakeLock; wakeLock=null;
     if(held && !held.released){try{await held.release();}catch(e){}}
-    setAwakeMessage(keepScreenOn?'On during Play / Narrate, when supported':'Screen stay-awake disabled');
+    setAwakeMessage(keepScreenOn?'On during reading when supported':'Screen stay-awake disabled');
   }
   async function requestWakeLock(){
-    if(!keepScreenOn||document.hidden||(!playing&&!narrating))return;
+    if(!keepScreenOn||document.hidden||(!playing&&!narrating&&readingMode!=='page'))return;
     if(!navigator.wakeLock?.request){setAwakeMessage('Keep-awake not supported; use iPhone Auto-Lock settings');return;}
     if(wakeLock&&!wakeLock.released)return;
     if(wakeRequest)return wakeRequest;
     wakeRequest=(async()=>{
       try{
         const lock=await navigator.wakeLock.request('screen');
-        if(!keepScreenOn||document.hidden||(!playing&&!narrating)){
+        if(!keepScreenOn||document.hidden||(!playing&&!narrating&&readingMode!=='page')){ 
           try{await lock.release();}catch(e){}
           return;
         }
@@ -818,7 +1149,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         lock.addEventListener('release',()=>{
           if(wakeLock!==lock)return;
           wakeLock=null;
-          if(playing||narrating)setAwakeMessage('Screen keep-awake released by iPhone');
+          if(playing||narrating||readingMode==='page')setAwakeMessage('Screen keep-awake released by iPhone');
         });
       }catch(e){
         setAwakeMessage('Cannot prevent screen lock on this device right now');
@@ -830,10 +1161,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function cancelModes(){
     // Save the partial line movement when the user pauses, so Play resumes
     // from exactly that visual position rather than snapping backwards.
-    if(playing&&readingMode!=='word'&&scrollStyle==='smooth'){
+    if(playing&&readingMode!=='word'&&readingMode!=='page'&&scrollStyle==='smooth'){
       smoothPausedWord=index;
       smoothPausedFraction=smoothFraction();
     }
+    if(playing)paceLastReading=paceReadout();
     clearLineMotion();
     clearTimeout(timer);timer=null;
     clearTimeout(speechStartWatchdog);speechStartWatchdog=null;
@@ -848,45 +1180,67 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     render();
   }
   async function saveProgress(){if(doc&&doc.id!=='welcome'){doc.progress=index;doc.updated=Date.now();await txPut(doc);}}
-  function loadDoc(item){if(doc&&doc.id!=='welcome')void saveProgress();cancelModes();resetSmoothPause();doc={...item};words=tokenize(doc.text);structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));lineLayoutKey='';drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;lineLayout=null;currentLineIndex=-1;index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));render();saveProgress();status(`Opened “${doc.title}”.`);if(!document.body.classList.contains('focus-mode'))document.querySelector('.reader').scrollIntoView({behavior:'smooth',block:'start'});}
-  function wordDuration(word){let ms=60000/wpm; if(/[.!?][”’"')\]]*$/.test(word)) ms*=1.9;else if(/[,;:][”’"')\]]*$/.test(word)) ms*=1.4;if(word.length>12)ms*=1.25;return ms;}
-  // Smooth mode must scroll at ONE physical speed, even while passing over
-  // blank paragraph rows or chapter dividers. v1.7.3 added estimated time for
-  // spacer rows, but that estimate did not exactly match the *actual* virtual
-  // distance moved, making the text briefly accelerate at some boundaries.
-  // Use the total estimated reading time per ordinary line as the common pace.
-  let smoothPaceKey='', smoothMillisecondsPerLine=1000;
-  function smoothLinePaceMs(){
-    const key=lineLayoutKey+'|'+wpm;
-    if(smoothPaceKey!==key){
-      let duration=0, contentLines=0;
-      for(const line of (lineLayout||[])){
-        if(line.end<=line.start)continue; // Do NOT count formatting-only rows.
-        contentLines++;
-        for(let i=line.start;i<line.end;i++)duration+=wordDuration(words[i]);
-      }
-      smoothMillisecondsPerLine=contentLines?Math.max(80,duration/contentLines):1000;
-      smoothPaceKey=key;
+  function loadDoc(item){if(doc&&doc.id!=='welcome')void saveProgress();clearEinkRefresh();cancelModes();resetSmoothPause();doc={...item};words=tokenize(doc.text);structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));rateWeightAverages=null;paceStartAt=0;paceLastReading='';    lineLayoutKey='';pageLayoutKey='';pages=[];pageActive=-1;drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;lineLayout=null;currentLineIndex=-1;index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));render();saveProgress();status(`Opened “${doc.title}”.`);if(!document.body.classList.contains('focus-mode'))document.querySelector('.reader').scrollIntoView({behavior:'smooth',block:'start'});}
+  // Reading-speed calibration. WPM is an AVERAGE number of words advanced
+  // per wall-clock minute. Text layout or punctuation can affect local pace,
+  // but may not add extra time to the overall selected WPM.
+  function wordWeight(at,stepped=false){
+    const word=words[at]||'';
+    let weight=1;
+    if(/[.!?][”’"')\]]*$/.test(word))weight*=1.9;
+    else if(/[,;:][”’"')\]]*$/.test(word))weight*=1.4;
+    if(word.length>12)weight*=1.25;
+    if(stepped&&at<words.length-1){
+      const nextBreak=structureBreaks.get(at+1);
+      if(nextBreak==='chapter')weight+=3.25;
+      else if(nextBreak==='paragraph')weight+=.92;
     }
-    return smoothMillisecondsPerLine;
+    return weight;
   }
-  // Progress is still stored as a word index. In Smooth mode, the timer for
-  // each word-to-word transition is proportional to exactly the same spatial
-  // interval that requestAnimationFrame interpolates. The resulting pixels/s
-  // are identical for normal words, paragraph gaps, and chapter dividers.
+  let rateWeightAverages=null;
+  function ensureRateWeightAverages(){
+    if(rateWeightAverages)return rateWeightAverages;
+    let word=0,step=0;
+    for(let i=0;i<words.length;i++){
+      word+=wordWeight(i,false);step+=wordWeight(i,true);
+    }
+    const n=Math.max(1,words.length);
+    return rateWeightAverages={word:word/n,step:step/n};
+  }
+  function wordDuration(word){
+    // Only used to allocate positions *within* a line, not as an uncalibrated
+    // playback timer. The ratios are independent of the WPM setting.
+    let ms=1;
+    if(/[.!?][”’"')\]]*$/.test(word))ms*=1.9;
+    else if(/[,;:][”’"')\]]*$/.test(word))ms*=1.4;
+    if(word.length>12)ms*=1.25;
+    return ms;
+  }
+  // Smooth text must not accelerate across paragraph gaps. At the same time,
+  // using a *whole-book* average line density makes a 250 WPM request quite
+  // inaccurate over the current page if that page has unusually short lines.
+  // Calibrate the uniform physical scroll velocity to a 100-word sliding
+  // window. Because the window shifts only one word at a time, the velocity
+  // adjusts very gradually rather than jumping at individual line boundaries.
+  function smoothLinePaceMs(at){
+    const first=Math.max(0,at-30);
+    const last=Math.min(words.length-1,at+70);
+    const distance=smoothWordPosition(last)-smoothWordPosition(first);
+    const elapsed=(last-first)*60000/wpm;
+    return distance>0?elapsed/distance:60000/wpm;
+  }
   function readingDelay(at){
-    const ordinary=wordDuration(words[at]||'');
-    if(readingMode==='word'||at>=words.length-1)return ordinary;
+    const base=60000/wpm;
+    if(readingMode==='word')return base*wordWeight(at)/ensureRateWeightAverages().word;
     if(scrollStyle==='smooth'&&lineLayout?.length){
+      if(at>=words.length-1)return base;
       const distance=smoothWordPosition(at+1)-smoothWordPosition(at);
       return Number.isFinite(distance)&&distance>0?
-        Math.max(10,distance*smoothLinePaceMs()):ordinary;
+        distance*smoothLinePaceMs(at):base;
     }
-    // Line-by-line remains a deliberate hold and slide, including punctuation.
-    const nextBreak=structureBreaks.get(at+1);
-    if(nextBreak==='chapter')return ordinary+780;
-    if(nextBreak==='paragraph')return ordinary+220;
-    return ordinary;
+    // Deliberate line-by-line holds, punctuation, and section pauses are
+    // weighted but normalized, so they do not inflate the average WPM.
+    return base*wordWeight(at,true)/ensureRateWeightAverages().step;
   }
   function tick(){
     if(!playing)return;
@@ -905,7 +1259,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(index%9===0)saveProgress();
     },wait);
   }
-  function togglePlayback(){if(narrating)cancelModes();if(!words.length)return;if(playing){cancelModes();saveProgress();return;}if(index>=words.length-1){index=0;resetSmoothPause();}playing=true;tick();render();void requestWakeLock();}
+  function togglePlayback(){if(readingMode==='page')return;if(narrating)cancelModes();if(!words.length)return;if(playing){cancelModes();saveProgress();return;}if(index>=words.length-1){index=0;resetSmoothPause();}playing=true;beginPaceSample();tick();render();void requestWakeLock();}
   function seek(n){cancelModes();resetSmoothPause();index=Math.max(0,Math.min(words.length-1,index+n));render();saveProgress();}
   function sentenceStart(i){
     // Sentence boundaries are detected in the imported, whitespace-tokenized
@@ -921,7 +1275,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     let at=sentenceStart(index);
     if(at===index && at>0)at=sentenceStart(at-1);
     cancelModes();resetSmoothPause();index=at;render();saveProgress();
-    if(wasPlaying){playing=true;tick();render();void requestWakeLock();}
+    if(wasPlaying){playing=true;beginPaceSample();tick();render();void requestWakeLock();}
     else if(wasNarrating)narrate();
   }
   // iPhone Safari frequently fails to speak book-length utterances. Read short
@@ -1347,6 +1701,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     btn.setAttribute('aria-pressed',enabled?'true':'false');
     btn.setAttribute('aria-label',enabled?'Exit focus mode':'Expand Now Reading to focus mode');
     if(!enabled)document.querySelector('.reader').scrollIntoView({block:'start'});
+    if(readingMode==='page'){if(enabled)void requestWakeLock();}
+    if(readingMode==='page')render();
   }
   $('focusBtn').onclick=()=>setFocusMode(!document.body.classList.contains('focus-mode'));
   $('readingSettings').addEventListener('toggle',()=>{
@@ -1389,10 +1745,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('readingMode').onchange=e=>{
     const mode=e.target.value;
     if(!allowedModes.has(mode))return;
-    cancelModes();resetSmoothPause();readingMode=mode;
+    cancelModes();resetSmoothPause();clearEinkRefresh();readingMode=mode;
     saveFocusPreference('glide_reading_mode',readingMode);
     applyReadingPreferences();applyFocusSettings();render();saveProgress();
+    if(readingMode==='page')void requestWakeLock();
+    else if(mode==='word'||mode==='line'||mode==='multi')void releaseWakeLock();
   };
+  $('pageNav').onchange=e=>{
+    if(!['both','tap','swipe'].includes(e.target.value))return;
+    pageNavigation=e.target.value;saveFocusPreference('glide_page_navigation',pageNavigation);
+    applyReadingPreferences();render();
+  };
+  $('visualTheme').onchange=e=>setVisualTheme(e.target.value);
+  $('einkRefresh').onchange=e=>{
+    if(!['authentic','gentle','off'].includes(e.target.value))return;
+    einkRefresh=e.target.value;
+    saveFocusPreference('glide_eink_refresh',einkRefresh);
+    clearEinkRefresh();
+  };
+  $('prevPage').onclick=()=>turnPage(-1);
+  $('nextPage').onclick=()=>turnPage(1);
   $('scrollStyle').onchange=e=>{
     if(!['smooth','step'].includes(e.target.value))return;
     cancelModes();resetSmoothPause();scrollStyle=e.target.value;
@@ -1425,20 +1797,42 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(playing||narrating)cancelModes();
     resetSmoothPause();applyReadingPreferences();render();
   };
-  let lastLineViewportWidth=0;
+  let lastViewportSize='';
   window.addEventListener('resize',()=>{
     if(readingMode==='word')return;
-    const width=$('lineViewport').clientWidth;
-    if(width&&width!==lastLineViewportWidth){lastLineViewportWidth=width;lineLayoutKey='';drawnWindowKey='';render();}
+    const viewport=readingMode==='page' ? $('pageViewport') : $('lineViewport');
+    const size=viewport.clientWidth+'x'+viewport.clientHeight;
+    if(size!==lastViewportSize){lastViewportSize=size;lineLayoutKey='';pageLayoutKey='';drawnWindowKey='';render();}
   });
-  $('playBtn').onclick=togglePlayback;$('stage').onclick=togglePlayback;$('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();togglePlayback();}};$('backBtn').onclick=()=>seek(-10);$('nextBtn').onclick=()=>seek(10);$('replayBtn').onclick=replaySentence;$('voiceBtn').onclick=narrate;
+  $('playBtn').onclick=togglePlayback;
+  $('stage').onclick=e=>{
+    if(readingMode==='page'){
+      if(pageNavigation==='swipe'||Date.now()-pageLastSwipe<650)return;
+      const bounds=$('pageViewport').getBoundingClientRect();
+      const ratio=(e.clientX-bounds.left)/Math.max(1,bounds.width);
+      turnPage(ratio<.5?-1:1);return;
+    }
+    togglePlayback();
+  };
+  $('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(readingMode==='page')turnPage(1);else togglePlayback();}};
+  $('pageViewport').addEventListener('touchstart',e=>{
+    if(readingMode!=='page'||pageNavigation==='tap'||e.touches.length!==1)return;
+    pageTouchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  },{passive:true});
+  $('pageViewport').addEventListener('touchend',e=>{
+    if(!pageTouchStart||readingMode!=='page')return;
+    const x=e.changedTouches[0].clientX-pageTouchStart.x;
+    const y=e.changedTouches[0].clientY-pageTouchStart.y;pageTouchStart=null;
+    if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.2){pageLastSwipe=Date.now();turnPage(x<0?1:-1);}
+  },{passive:true});
+  $('backBtn').onclick=()=>seek(-10);$('nextBtn').onclick=()=>seek(10);$('replayBtn').onclick=replaySentence;$('voiceBtn').onclick=narrate;
   $('keepAwake').onchange=e=>{keepScreenOn=e.target.checked;try{localStorage.setItem('glide_keep_screen_on',String(keepScreenOn));}catch(e){}if(keepScreenOn)void requestWakeLock();else void releaseWakeLock();};
-  $('wpm').oninput=e=>{wpm=Number(e.target.value);$('wpmValue').textContent=wpm+' WPM';try{localStorage.setItem('glide_wpm',String(wpm));}catch(e){}if(playing){clearTimeout(timer);resetSmoothPause();tick();}render();};
+  $('wpm').oninput=e=>{const fraction=playing&&readingMode!=='word'&&scrollStyle==='smooth'?smoothFraction():0;wpm=Number(e.target.value);$('wpmValue').textContent=wpm+' WPM';try{localStorage.setItem('glide_wpm',String(wpm));}catch(e){}if(playing){clearTimeout(timer);resetSmoothPause();if(readingMode!=='word'&&scrollStyle==='smooth'){smoothPausedWord=index;smoothPausedFraction=fraction;}beginPaceSample();tick();}else paceLastReading='';render();};
   $('addText').onclick=async()=>{const title=$('title').value;const text=$('pasteText').value;await addDocument(title,text);if(clean(text)){$('pasteText').value='';$('title').value='';}};
   $('fileInput').onchange=e=>importFile(e.target.files[0]);
   $('coverFileInput').onchange=e=>assignCoverFile(e.target.files[0]);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape' && document.body.classList.contains('focus-mode')){e.preventDefault();setFocusMode(false);return;}const tag=e.target?.tagName;if(['INPUT','TEXTAREA','BUTTON'].includes(tag)||e.target?.isContentEditable)return;if(e.code==='Space'){e.preventDefault();togglePlayback();}else if(e.code==='ArrowLeft'){e.preventDefault();seek(-10);}else if(e.code==='ArrowRight'){e.preventDefault();seek(10);}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||narrating)){cancelModes();saveProgress();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && document.body.classList.contains('focus-mode')){e.preventDefault();setFocusMode(false);return;}const tag=e.target?.tagName;if(['INPUT','TEXTAREA','BUTTON','SELECT'].includes(tag)||e.target?.isContentEditable)return;if(e.code==='Space'){e.preventDefault();togglePlayback();}else if(e.code==='ArrowLeft'){e.preventDefault();if(readingMode==='page')turnPage(-1);else seek(-10);}else if(e.code==='ArrowRight'){e.preventDefault();if(readingMode==='page')turnPage(1);else seek(10);}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing||narrating){cancelModes();saveProgress();}else void releaseWakeLock();}else if(readingMode==='page')void requestWakeLock();});
   window.addEventListener('pagehide',()=>{if(doc&&doc.id!=='welcome'){doc.progress=index;txPut(doc);}});
   (async()=>{db=await openDB();await refreshBooks();loadDoc({id:'welcome',title:'Welcome to Glide',text:WELCOME,progress:0});status('Ready. Try Play, or import your own reading material.');})();
   if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./service-worker.js').catch(()=>{});}
