@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Glide Reader">
-  <title>Glide Reader — One word. All focus. (v1.8.5)</title>
+  <title>Glide Reader — One word. All focus. (v1.8.6)</title>
   <meta name="description" content="One word. All focus. A free reader with four reading modes, page turning, scrolling text, and three visual themes.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -373,7 +373,7 @@
     body[data-theme="gameboy"] #status[data-kind="error"] {color:#fae18b;}
 
 
-    /* v1.8.5: The emergency navigation is a true bottom dock, not floating
+    /* v1.8.6: The emergency navigation is a true bottom dock, not floating
        over the reading page. Fixed height + reserved space keep page turns and
        the text area clear. Its palette follows the selected reading theme. */
     :root { --glide-dock-space:calc(65px + env(safe-area-inset-bottom)); }
@@ -467,6 +467,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <strong>Glide Reader navigation</strong>
     <button type="button" id="quickExit">Exit full screen</button>
     <button type="button" id="quickLibrary">Show my library</button>
+    <button type="button" id="checkForUpdates">↻ Check for updates</button>
     <hr>
     <strong>Change reading style</strong>
     <button type="button" data-quick-mode="word">One word at a time</button>
@@ -649,7 +650,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <p>Play/Pause: Space on your computer. Back/forward: ← / →. Tap the reader on your phone.</p>
     </section>
   </div>
-  <div class="footer">Glide Reader v1.8.5 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
+  <div class="footer">Glide Reader v1.8.6 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
 </div>
 <script>
 (() => {
@@ -1912,6 +1913,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('quickExit').onclick=()=>{closeQuickMenu();setFocusMode(false,{skipRender:true});try{render();}catch(e){console.warn(e);}};
   $('quickLibrary').onclick=()=>{closeQuickMenu();openLibrary();};
   $('quickLibraryDock').onclick=()=>{closeQuickMenu();openLibrary();};
+  $('checkForUpdates').onclick=async()=>{
+    closeQuickMenu();
+    status('Checking the latest Glide Reader release…');
+    try{
+      if('serviceWorker' in navigator){
+        const reg=await navigator.serviceWorker.getRegistration();
+        if(reg)await reg.update();
+      }
+      const url=new URL('./index.html',location.href);
+      url.searchParams.set('fresh',String(Date.now()));
+      // A distinct navigation URL also bypasses exact-URL cache entries
+      // left by pre-v1.8.6 service workers. IndexedDB is never cleared.
+      location.assign(url.href);
+    }catch(e){
+      status('Could not check for updates: '+(e?.message||e),'error');
+    }
+  };
   menuPanel.querySelectorAll('[data-quick-mode]').forEach(btn=>{
     btn.onclick=()=>{
       const choice=btn.dataset.quickMode;
@@ -2087,7 +2105,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       },180);
     }
   })();
-  if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./service-worker.js').catch(()=>{});}
+  // Updates are checked explicitly: do not rely on closing and reopening
+  // an iOS Home Screen web app, which may retain its old service worker.
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      const key='glide_update_reload_v186';
+      try{
+        const last=Number(sessionStorage.getItem(key)||'0');
+        if(Date.now()-last<20000)return; // prevent reload loops
+        sessionStorage.setItem(key,String(Date.now()));
+      }catch(_){ /* sessionStorage may be blocked */ }
+      const next=new URL(location.href);
+      next.searchParams.set('fresh',String(Date.now()));
+      location.replace(next.href);
+    });
+    navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'})
+      .then(reg=>reg.update().catch(()=>{})).catch(()=>{});
+  }
 })();
 </script>
 </body>

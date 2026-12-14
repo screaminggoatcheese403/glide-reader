@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eef0ea"><title>Glide Reader Rescue &amp; Backup</title>
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#eff0e9;color:#1c2923;font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,Arial,sans-serif}main{max-width:720px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}h1{font-size:25px;margin:8px 0}h2{font-size:18px}p{margin:8px 0 16px}.card{background:#fff;border:1px solid #cdd4cc;padding:16px;border-radius:14px;margin-top:14px}.hint{font-size:13px;color:#475b4f}.controls{display:flex;gap:8px;flex-wrap:wrap}button,a.action{border:1px solid #738578;border-radius:9px;background:#e0eae0;color:#18291b;padding:11px 13px;font:inherit;font-weight:650;min-height:42px;text-decoration:none;cursor:pointer}button.primary,a.primary{background:#26452f;color:white}.book{border-top:1px solid #dde3dc;padding:12px 0}.book strong{display:block;overflow-wrap:anywhere}.book p{margin:4px 0 8px}.small{font-size:12px;color:#617064}.error{color:#a42722;font-weight:bold}#preview{white-space:pre-wrap;word-break:break-word;background:#f8f8f5;padding:14px;border-radius:9px;line-height:1.6;font-family:Georgia,serif}#status{font-weight:600;min-height:20px}</style></head><body><main><h1>Glide Reader Rescue &amp; Backup</h1><p>This independent recovery page does not erase books, covers, or reading progress. It works even when the normal reading interface is stuck.</p>
+<section class="card"><h2>Safe startup</h2><div class="controls"><button class="primary" id="safe">Restart in Original · One Word</button><button id="normal">Open Glide Reader normally</button></div><p class="hint">Safe startup only changes the saved reading mode and theme. It keeps the library.</p></section>
+<section class="card"><h2>Your locally saved books</h2><div id="status">Checking this browser's library…</div><div id="details" class="hint"></div><div class="controls"><button id="refresh">Recheck library</button><button class="primary" id="backup">Download library backup (JSON)</button></div><div id="books"></div></section>
+<section class="card"><h2>Emergency text viewer</h2><p class="hint">If the main app still fails, choose a book below to read its text here, without changing your saved progress.</p><h3 id="previewTitle">No book selected</h3><div id="preview">Select “Preview text” beside a saved book.</div><div class="controls"><button id="prev">← Previous excerpt</button><button id="next">Next excerpt →</button></div></section>
+<p class="hint">Safari and the Home Screen installation may use separate storage. Open this same address from each to check which books that installation has. Never clear website data to fix a navigation problem.</p></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);let books=[],selected=null,offset=0;
+const note=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'error':'';};
+function openMain(mode='word',theme='original'){
+ try{localStorage.setItem('glide_reading_mode',mode);localStorage.setItem('glide_visual_theme',theme);}catch(e){}
+ location.href='./index.html?recover=1&mode='+encodeURIComponent(mode)+'&theme='+encodeURIComponent(theme)+'&v=186';
+}
+function storeGet(){return new Promise(resolve=>{
+ let request;try{request=indexedDB.open('glide_reader_v1',1);}catch(e){resolve([]);return;}
+ request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('docs'))request.result.createObjectStore('docs',{keyPath:'id'});};
+ request.onerror=()=>resolve([]);
+ request.onsuccess=()=>{
+  const db=request.result;
+  try{const tx=db.transaction('docs','readonly');const req=tx.objectStore('docs').getAll();req.onsuccess=()=>{const rows=req.result||[];db.close();resolve(rows);};req.onerror=()=>{db.close();resolve([])};}
+  catch(e){db.close();resolve([]);}
+ };
+ });}
+function countWords(str){return typeof str==='string'?(str.match(/\S+/g)||[]).length:0;}
+async function refresh(){
+ note('Reading saved books…');let results=await storeGet();
+ if(!results.length){try{results=JSON.parse(localStorage.getItem('glide_docs')||'[]');}catch(_){results=[];}}
+ books=Array.isArray(results)?results:[];
+ const mode=(()=>{try{return localStorage.getItem('glide_reading_mode')||'unknown'}catch(e){return 'unavailable'}})();
+ $('details').textContent='Saved items: '+books.length+' · Reading mode: '+mode+'.';
+ note(books.length?'Books found on this device.':'No books found in this browser storage. Try the Home Screen app if your books were imported there.',!books.length);
+ const list=$('books');list.replaceChildren();
+ for(const item of books){
+  const div=document.createElement('div');div.className='book';
+  const title=document.createElement('strong');title.textContent=item.title||'Untitled';
+  const p=document.createElement('p');p.className='small';p.textContent=countWords(item.text).toLocaleString()+' words · last position '+(Number(item.progress)||0);
+  const actions=document.createElement('div');actions.className='controls';
+  const opener=document.createElement('button');opener.textContent='Open safely in reader';
+  opener.onclick=()=>{try{localStorage.setItem('glide_last_open_book_id',item.id);}catch(_){}openMain();};
+  const show=document.createElement('button');show.textContent='Preview text';show.onclick=()=>{selected=item;offset=Math.max(0,Number(item.progress)||0);renderPreview();};
+  actions.append(opener,show);div.append(title,p,actions);list.append(div);
+ }
+}
+function renderPreview(){
+ if(!selected)return;
+ $('previewTitle').textContent=selected.title||'Untitled';
+ const all=typeof selected.text==='string'?selected.text.match(/\S+/g)||[]:[];
+ const segment=all.slice(offset,offset+250).join(' ');
+ $('preview').textContent=segment||'[End of book or no readable text]';
+}
+$('safe').onclick=()=>openMain();$('normal').onclick=()=>location.href='./index.html?v=186';
+$('refresh').onclick=refresh;
+$('backup').onclick=()=>{
+ if(!books.length){note('No books available to back up.',true);return;}
+ try{
+  const blob=new Blob([JSON.stringify({format:'glide-reader-library-backup',version:1,exportedAt:new Date().toISOString(),books})],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='glide-reader-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);note('Backup download requested. Check Files / Downloads.');
+ }catch(e){note('Backup failed: '+(e?.message||e),true);}
+};
+$('prev').onclick=()=>{offset=Math.max(0,offset-250);renderPreview()};
+$('next').onclick=()=>{offset+=250;renderPreview()};
+window.addEventListener('error',e=>note('Recovery page error: '+e.message,true));
+void refresh();
+})();
+</script></body></html>
