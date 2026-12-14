@@ -422,7 +422,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <!-- This navigation is deliberately OUTSIDE .shell and .reader so a broken
      fullscreen layout cannot trap the user. Recovery link works without JS. -->
 <nav class="quick-nav" aria-label="Always available book and reader navigation">
-  <a class="quick-link" id="recoverLibraryLink" href="?recover=1#libraryList" title="Return to library safely; books and reading progress are kept">↶ Library</a>
+  <a class="quick-link" id="recoverLibraryLink" href="./rescue.html" title="Return to library safely; books and reading progress are kept">↶ Rescue / Library</a>
   <button type="button" class="quick-trigger" id="quickMenuToggle" aria-expanded="false" aria-controls="quickMenuPanel">☰ Modes</button>
   <div class="quick-menu" id="quickMenuPanel" hidden>
     <strong>Glide Reader navigation</strong>
@@ -435,7 +435,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <button type="button" data-quick-mode="multi">4–6 scrolling lines</button>
     <button type="button" data-quick-mode="page">Full page</button>
     <hr>
-    <a href="?recover=1#libraryList">Recover reading controls</a>
+    <a href="./rescue.html">Rescue &amp; back up books</a>
     <small>Recovery changes only the reading view. Books, covers and saved positions stay on this device.</small>
   </div>
 </nav>
@@ -443,9 +443,31 @@ https://github.com/nodeca/pako/blob/main/LICENSE
      mode if the normal UI JavaScript has a startup problem. -->
 <script>
 (function(){
-  if(new URLSearchParams(location.search).has('recover')){
-    try{localStorage.setItem('glide_reading_mode','word');}catch(_){ }
+  const q=new URLSearchParams(location.search);
+  if(q.has('recover')){
+    try{
+      const mode=q.get('mode');
+      localStorage.setItem('glide_reading_mode',['word','line','multi','page'].includes(mode)?mode:'word');
+      if(q.get('theme')==='original')localStorage.setItem('glide_visual_theme','original');
+    }catch(_){ }
   }
+})();
+</script>
+<aside id="glideError" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483001;max-height:45vh;overflow:auto;background:#fff1df;color:#36271b;border:2px solid #b65027;border-radius:14px;padding:13px;box-shadow:0 12px 40px #0008;font:14px system-ui,sans-serif">
+  <strong>Glide Reader encountered an error</strong>
+  <div id="glideErrorText" style="margin:6px 0;overflow-wrap:anywhere"></div>
+  <a href="./rescue.html" style="font-weight:bold;color:#7a2a0f">Open Rescue &amp; Backup (books preserved)</a>
+  <button type="button" onclick="this.closest('#glideError').style.display='none'" style="float:right">Dismiss</button>
+</aside>
+<script>
+(function(){
+ const report=(message)=>{
+   const box=document.getElementById('glideError');
+   const text=document.getElementById('glideErrorText');
+   if(box&&text){text.textContent=String(message).slice(0,350);box.style.display='block';}
+ };
+ window.addEventListener('error',event=>report(event.message||'Unexpected script error'));
+ window.addEventListener('unhandledrejection',event=>report(event.reason?.message||String(event.reason||'Unexpected request error')));
 })();
 </script>
 <div class="shell">
@@ -588,7 +610,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <p>Play/Pause: Space on your computer. Back/forward: ← / →. Tap the reader on your phone.</p>
     </section>
   </div>
-  <div class="footer">Glide Reader v1.8.3 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
+  <div class="footer">Glide Reader v1.8.4 is an independent demonstration app, not affiliated with Readrrr or Ocule AS. Imported content stays on your device; speech is provided by your browser/device. PDFs with unusual layouts and image-only scans may not import properly.</div>
 </div>
 <script>
 (() => {
@@ -1115,7 +1137,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const btn=document.createElement('button');btn.type='button';btn.className='book-main';
       const name=document.createElement('span');name.className='book-name';name.textContent=item.title;
       const sub=document.createElement('span');sub.className='book-sub';
-      const count=tokenize(item.text).length;
+      const count=typeof item.text==='string'?tokenize(item.text).length:0;
       sub.textContent=`${count.toLocaleString()} words · ${Math.floor(100*(item.progress||0)/Math.max(1,count))}% complete`;
       btn.append(name,sub);btn.onclick=()=>loadDoc(item);
       const meta=document.createElement('div');meta.className='book-meta';
@@ -1239,7 +1261,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     })();
     try{await wakeRequest;}finally{wakeRequest=null;}
   }
-  function cancelModes(){
+  function cancelModes(options={}){
     // Save the partial line movement when the user pauses, so Play resumes
     // from exactly that visual position rather than snapping backwards.
     if(playing&&readingMode!=='word'&&readingMode!=='page'&&scrollStyle==='smooth'){
@@ -1258,10 +1280,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(wasNarrating&&'speechSynthesis' in window){try{window.speechSynthesis.cancel();}catch(e){}}
     utterance=null;
     void releaseWakeLock();
-    render();
+    if(!options.skipRender)render();
   }
   async function saveProgress(){if(doc&&doc.id!=='welcome'){doc.progress=index;doc.updated=Date.now();await txPut(doc);}}
-  function loadDoc(item){if(document.body.classList.contains('focus-mode'))setFocusMode(false);if(item.id!=='welcome')saveFocusPreference('glide_last_open_book_id',item.id);if(doc&&doc.id!=='welcome')void saveProgress();clearEinkRefresh();cancelModes();resetSmoothPause();doc={...item};words=tokenize(doc.text);structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));rateWeightAverages=null;paceStartAt=0;paceLastReading='';    lineLayoutKey='';pageLayoutKey='';pages=[];pageActive=-1;drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;lineLayout=null;currentLineIndex=-1;index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));render();saveProgress();status(`Opened “${doc.title}”.`);if(!document.body.classList.contains('focus-mode'))document.querySelector('.reader').scrollIntoView({behavior:'smooth',block:'start'});}
+  function loadDoc(item){
+    if(!item || typeof item.text!=='string'){
+      status('This book has an invalid text record. Open Rescue & Backup to preserve your library.','error');
+      return;
+    }
+    try{
+      const previous=doc;
+      // Save the previous book before changing the active reference.
+      if(previous&&previous.id!=='welcome')void saveProgress();
+      // Critical: do not render the previous page while changing books.
+      cancelModes({skipRender:true});
+      if(document.body.classList.contains('focus-mode'))setFocusMode(false,{skipRender:true});
+      clearEinkRefresh();resetSmoothPause();
+      doc={...item};
+      words=tokenize(doc.text);
+      structureBreaks=textBoundaries(doc.text,normalizeFileType(doc));
+      rateWeightAverages=null;paceStartAt=0;paceLastReading='';
+      lineLayoutKey='';pageLayoutKey='';pages=[];pageActive=-1;
+      drawnWindowKey='';smoothBufferStart=NaN;smoothBufferEnd=NaN;
+      lineLayout=null;currentLineIndex=-1;
+      index=Math.max(0,Math.min(Number(doc.progress)||0,Math.max(0,words.length-1)));
+      if(item.id!=='welcome')saveFocusPreference('glide_last_open_book_id',item.id);
+      try{render();}
+      catch(layoutError){
+        console.error('Book layout error; falling back to one-word mode:',layoutError);
+        readingMode='word';saveFocusPreference('glide_reading_mode','word');
+        document.body.classList.remove('focus-mode','immersive-page','immersive-controls-hidden');
+        applyReadingPreferences();render();
+        status('Page layout failed; opened in One Word mode instead.','error');
+      }
+      void saveProgress();
+      status(`Opened “${doc.title}”.`);
+      document.querySelector('.reader')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){
+      console.error('Book switch failed:',e);
+      status('Book switching failed: '+(e?.message||String(e))+'. Use Rescue & Backup.','error');
+    }
+  }
   // Reading-speed calibration. WPM is an AVERAGE number of words advanced
   // per wall-clock minute. Text layout or punctuation can affect local pace,
   // but may not add extra time to the overall selected WPM.
@@ -1775,7 +1834,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       importInProgress=false;
     }
   }
-  function setFocusMode(enabled){
+  function setFocusMode(enabled,options={}){
     const immersive=Boolean(enabled&&readingMode==='page');
     document.body.classList.toggle('focus-mode',Boolean(enabled));
     document.body.classList.toggle('immersive-page',immersive);
@@ -1790,11 +1849,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(readingMode==='page'){
       pageLayoutKey='';pageActive=-1;
       // Let CSS settle so page dimensions are measured for the immersive viewport.
-      requestAnimationFrame(()=>{if(readingMode==='page')render();});
+      if(!options.skipRender)requestAnimationFrame(()=>{if(readingMode==='page')render();});
     }
   }
   function openLibrary(){
-    setFocusMode(false);
+    try{cancelModes({skipRender:true});}catch(e){console.warn('Reader stop failed',e);}
+    setFocusMode(false,{skipRender:true});
     $('readingSettings').open=false;
     document.body.classList.remove('focus-settings-open');
     const list=document.querySelector('.lower');
@@ -1810,7 +1870,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     menuPanel.hidden=!menuPanel.hidden;
     $('quickMenuToggle').setAttribute('aria-expanded',String(!menuPanel.hidden));
   };
-  $('quickExit').onclick=()=>{closeQuickMenu();setFocusMode(false);};
+  $('quickExit').onclick=()=>{closeQuickMenu();setFocusMode(false,{skipRender:true});try{render();}catch(e){console.warn(e);}};
   $('quickLibrary').onclick=()=>{closeQuickMenu();openLibrary();};
   menuPanel.querySelectorAll('[data-quick-mode]').forEach(btn=>{
     btn.onclick=()=>{
@@ -1818,7 +1878,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(!allowedModes.has(choice))return;
       closeQuickMenu();
       // Put the reader back in its normal layout before the mode change.
-      setFocusMode(false);
+      setFocusMode(false,{skipRender:true});
       $('readingMode').value=choice;
       $('readingMode').dispatchEvent(new Event('change',{bubbles:true}));
       document.querySelector('.reader').scrollIntoView({block:'start'});
@@ -1871,8 +1931,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   $('readingMode').onchange=e=>{
     const mode=e.target.value;
     if(!allowedModes.has(mode))return;
-    if(document.body.classList.contains('focus-mode'))setFocusMode(false);
-    cancelModes();resetSmoothPause();clearEinkRefresh();readingMode=mode;
+    try{
+      cancelModes({skipRender:true});
+      if(document.body.classList.contains('focus-mode'))setFocusMode(false,{skipRender:true});
+    }catch(e){console.warn('Prior reader view could not be stopped:',e);}
+    resetSmoothPause();clearEinkRefresh();readingMode=mode;
     saveFocusPreference('glide_reading_mode',readingMode);
     applyReadingPreferences();applyFocusSettings();render();saveProgress();
     if(readingMode==='page')void requestWakeLock();
